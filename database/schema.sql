@@ -1,0 +1,51 @@
+CREATE TABLE IF NOT EXISTS portal_users (
+ id INT PRIMARY KEY AUTO_INCREMENT,
+ full_name VARCHAR(100) NOT NULL,
+ email VARCHAR(180) NOT NULL UNIQUE,
+ secret VARCHAR(160) NOT NULL,
+ admin_flag BOOLEAN NOT NULL DEFAULT FALSE,
+ active BOOLEAN NOT NULL DEFAULT TRUE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS subjects (
+ id INT PRIMARY KEY AUTO_INCREMENT,
+ title VARCHAR(100) NOT NULL UNIQUE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS exams (
+ id INT PRIMARY KEY AUTO_INCREMENT,
+ subject_id INT NOT NULL,
+ title VARCHAR(120) NOT NULL,
+ minutes_allowed INT NOT NULL CHECK(minutes_allowed BETWEEN 1 AND 180),
+ pass_percent INT NOT NULL CHECK(pass_percent BETWEEN 0 AND 100),
+ published BOOLEAN DEFAULT FALSE,
+ UNIQUE(subject_id,title),
+ FOREIGN KEY(subject_id) REFERENCES subjects(id)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS questions (
+ id INT PRIMARY KEY AUTO_INCREMENT,
+ exam_id INT NOT NULL,
+ prompt TEXT NOT NULL,
+ a TEXT NOT NULL, b TEXT NOT NULL, c TEXT NOT NULL, d TEXT NOT NULL,
+ correct CHAR(1) NOT NULL CHECK(correct IN ('A','B','C','D')),
+ FOREIGN KEY(exam_id) REFERENCES exams(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS attempts (
+ id INT PRIMARY KEY AUTO_INCREMENT,
+ student_id INT NOT NULL,
+ exam_id INT NOT NULL,
+ submitted DATETIME DEFAULT CURRENT_TIMESTAMP,
+ points INT NOT NULL,
+ total INT NOT NULL CHECK(total>0),
+ pass_percent INT NOT NULL,
+ pct DECIMAL(6,2) GENERATED ALWAYS AS (100.0*points/total) STORED,
+ FOREIGN KEY(student_id) REFERENCES portal_users(id),
+ FOREIGN KEY(exam_id) REFERENCES exams(id)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS responses (
+ attempt_id INT NOT NULL,
+ position_no INT NOT NULL,
+ prompt TEXT NOT NULL,
+ chosen TEXT,
+ expected TEXT NOT NULL,
+ PRIMARY KEY(attempt_id,position_no),
+ FOREIGN KEY(attempt_id) REFERENCES attempts(id)
+) ENGINE=InnoDB;
